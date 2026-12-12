@@ -141,7 +141,7 @@ fun Home(
             }
         }
 
-        if (dockApps.isNotEmpty()) {
+        if (dockApps.isNotEmpty() && !prefs.overlayOn) {
             GlassPanel(
                 prefs,
                 RoundedCornerShape(prefs.dockRadius.dp),

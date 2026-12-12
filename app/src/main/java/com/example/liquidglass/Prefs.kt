@@ -20,6 +20,8 @@ class Prefs(private val sp: SharedPreferences) {
     var wallVer by mutableIntStateOf(sp.getInt("wallVer", 0))
     var dockPkgs by mutableStateOf(sp.getString("dockPkgs", "") ?: "")
     var dockInit by mutableStateOf(sp.getBoolean("dockInit", false))
+    var overlayOn by mutableStateOf(sp.getBoolean("overlayOn", false))
+    var overlayBottom by mutableFloatStateOf(sp.getFloat("overlayBottom", 24f))
 
     fun save() {
         sp.edit()
@@ -35,6 +37,8 @@ class Prefs(private val sp: SharedPreferences) {
             .putInt("wallVer", wallVer)
             .putString("dockPkgs", dockPkgs)
             .putBoolean("dockInit", dockInit)
+            .putBoolean("overlayOn", overlayOn)
+            .putFloat("overlayBottom", overlayBottom)
             .apply()
     }
 

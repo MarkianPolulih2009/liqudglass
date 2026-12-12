@@ -1,12 +1,15 @@
 package com.example.liquidglass
 
+import android.Manifest
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.graphics.BitmapFactory
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -39,6 +42,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.IntSize
+import androidx.core.content.ContextCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -137,11 +141,23 @@ fun LauncherRoot(prefs: Prefs, homeTick: Int) {
                         ctx.contentResolver.openInputStream(uri)?.use { input ->
                             File(ctx.filesDir, "wall.bin").outputStream().use { input.copyTo(it) }
                         }
-                    } catch (_: Exception) {
+                    } catch (e: Exception) {
                     }
                 }
                 prefs.wallVer++
                 prefs.save()
+            }
+        }
+    }
+
+    val notifPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+
+    // якщо панель була увімкнена — піднімаємо службу при відкритті застосунку
+    LaunchedEffect(Unit) {
+        if (prefs.overlayOn && Settings.canDrawOverlays(ctx)) {
+            try {
+                ContextCompat.startForegroundService(ctx, Intent(ctx, OverlayService::class.java))
+            } catch (e: Exception) {
             }
         }
     }
@@ -173,6 +189,34 @@ fun LauncherRoot(prefs: Prefs, homeTick: Int) {
                         onClose = { settings = false },
                         onPickWallpaper = {
                             picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                        },
+                        onToggleOverlay = { on ->
+                            if (on) {
+                                if (!Settings.canDrawOverlays(ctx)) {
+                                    ctx.startActivity(
+                                        Intent(
+                                            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                            Uri.parse("package:" + ctx.packageName)
+                                        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    )
+                                } else {
+                                    if (Build.VERSION.SDK_INT >= 33) {
+                                        notifPerm.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                    }
+                                    prefs.overlayOn = true
+                                    prefs.save()
+                                    try {
+                                        ContextCompat.startForegroundService(
+                                            ctx, Intent(ctx, OverlayService::class.java)
+                                        )
+                                    } catch (e: Exception) {
+                                    }
+                                }
+                            } else {
+                                prefs.overlayOn = false
+                                prefs.save()
+                                ctx.stopService(Intent(ctx, OverlayService::class.java))
+                            }
                         },
                         onClearWallpaper = {
                             File(ctx.filesDir, "wall.bin").delete()

@@ -25,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -39,7 +40,8 @@ fun SettingsScreen(
     prefs: Prefs,
     onClose: () -> Unit,
     onPickWallpaper: () -> Unit,
-    onClearWallpaper: () -> Unit
+    onClearWallpaper: () -> Unit,
+    onToggleOverlay: (Boolean) -> Unit
 ) {
     BackHandler(onBack = onClose)
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -56,7 +58,25 @@ fun SettingsScreen(
             }
             Text("Налаштування", style = MaterialTheme.typography.headlineMedium)
 
-            Section("Dock")
+            Section("Скляна панель поверх усього")
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Плаваючий Dock")
+                Switch(checked = prefs.overlayOn, onCheckedChange = onToggleOverlay)
+            }
+            Text(
+                "Потрібен дозвіл «Поверх інших програм». Якщо відкрилися налаштування — дозволь і повернись, потім увімкни ще раз.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            SliderRow("Висота від низу екрана", prefs.overlayBottom, 0f..160f, "${prefs.overlayBottom.roundToInt()} dp") {
+                prefs.overlayBottom = it; prefs.save()
+            }
+
+            Section("Dock (вигляд)")
             SliderRow("Прозорість тонування", prefs.dockAlpha, 0f..0.8f, "${(prefs.dockAlpha * 100).roundToInt()}%") {
                 prefs.dockAlpha = it; prefs.save()
             }
